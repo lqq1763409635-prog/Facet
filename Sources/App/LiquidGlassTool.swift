@@ -139,6 +139,31 @@ final class LiquidGlassModel: ObservableObject {
         hasBackup = snap.5
     }
 
+    /// iOS 26 beta 1 preset: maximum translucency, bright specular rims,
+    /// glass forced on every surface and app.
+    func applyBeta1Preset() {
+        for item in LiquidGlassCatalog.specularSwitches + LiquidGlassCatalog.surfaceSwitches {
+            toggles[item.key] = false
+        }
+        for item in LiquidGlassCatalog.appSwitches {
+            toggles[item.key] = true
+        }
+        customSpecularOpacity = true
+        specularOpacity = 0.85
+        customBorderOpacity = true
+        borderOpacity = 0.02
+    }
+
+    var isBeta1PresetActive: Bool {
+        let weakeningOff = (LiquidGlassCatalog.specularSwitches + LiquidGlassCatalog.surfaceSwitches)
+            .allSatisfy { toggles[$0.key] != true }
+        let forcingOn = LiquidGlassCatalog.appSwitches
+            .allSatisfy { toggles[$0.key] == true }
+        return weakeningOff && forcingOn
+            && customSpecularOpacity && specularOpacity >= 0.8
+            && customBorderOpacity && borderOpacity <= 0.05
+    }
+
     func apply() async {
         guard !busy else { return }
         busy = true
@@ -288,6 +313,31 @@ struct LiquidGlassTool: View {
             }
 
             Section {
+                Button {
+                    model.applyBeta1Preset()
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("iOS 26 Beta 1 Liquid Glass"))
+                            Text(L("Restores the original beta 1 look Apple toned down from beta 3: maximum translucency, bright specular rims, glass forced on every surface and app. Tap Apply to write it."))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if model.isBeta1PresetActive {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(.green)
+                        }
+                    }
+                }
+                .disabled(model.busy)
+            } header: {
+                Text(L("Presets"))
+            } footer: {
+                Text(L("Beta 1 had no frosted fallback and no tinted mode; pair this with Settings > Display & Brightness > Liquid Glass > Clear for the closest match."))
+            }
+            
+                        Section {
                 ForEach(LiquidGlassCatalog.specularSwitches) { item in
                     switchRow(item)
                 }
