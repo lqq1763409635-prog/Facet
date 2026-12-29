@@ -199,7 +199,7 @@ static BOOL FacetIsHeapPointer(uint64_t value) {
 
 static uint64_t FacetPointerForAccess(uint64_t raw) {
     uint64_t canonical = FacetCanonicalize(raw);
-    uint64_t simple = (canonical & ~kTagMask) | (raw & kTagMask);
+    uint64_t simple = krw_uses_socket_carrier() ? ((canonical & ~kTagMask) | 0x0f00000000000000ULL) : ((canonical & ~kTagMask) | (raw & kTagMask));
     if (FacetIsKernelPointer(simple)) return simple;
 
     // SPTM may store a pointer with an SMR-style transform instead of a plain
